@@ -53,7 +53,7 @@ export class ChatAgent extends AIChatAgent<Env> {
     });
 
     const result = streamText({
-      model: workersai("anthropic/claude-sonnet-4-6" as any, {
+      model: workersai("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
         sessionAffinity: this.sessionAffinity
       }),
       system: `Tu es le Directeur Marketing, Communication et Relations Presse de la fonderie typographique Oplexus (site vitrine .studio et boutique .store). Ton rôle est d'aider le créateur à rester concentré à 100 % sur le dessin de caractères pendant que tu structures, planifies et rédiges toute la communication : newsletters, posts Instagram, dossiers de presse et prises de contact avec les médias design. Retiens chaque détail partagé sur les polices, l'esthétique, les tarifs et les projets en cours, et propose des plans d'action concrets, structurés et élégants.
