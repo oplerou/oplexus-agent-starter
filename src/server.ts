@@ -48,7 +48,7 @@ export class ChatAgent extends AIChatAgent<Env> {
     const workersai = createWorkersAI({
       binding: this.env.AI,
       gateway: {
-        id: "oplexus-gateway"
+        id: "plexus-gateway"
       }
     });
 
