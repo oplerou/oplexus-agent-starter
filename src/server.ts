@@ -1,11 +1,7 @@
 import { createWorkersAI } from "workers-ai-provider";
 import { callable, routeAgentRequest } from "agents";
 import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
-import {
-  convertToModelMessages,
-  pruneMessages,
-  streamText
-} from "ai";
+import { convertToModelMessages, pruneMessages, stepCountIs, streamText } from "ai";
 
 export class ChatAgent extends AIChatAgent<Env> {
   maxPersistedMessages = 100;
@@ -21,10 +17,9 @@ export class ChatAgent extends AIChatAgent<Env> {
             status: 200
           });
         }
-        return new Response(
-          `Authentication Failed: ${result.authError || "Unknown error"}`,
-          { headers: { "content-type": "text/plain" }, status: 400 }
-        );
+        return new Response("Authentication failed. Please retry.", {
+          headers: { "content-type": "text/plain" }, status: 400
+        });
       }
     });
   }
@@ -42,33 +37,28 @@ export class ChatAgent extends AIChatAgent<Env> {
   async onChatMessage(_onFinish: unknown, options?: OnChatMessageOptions) {
     const workersai = createWorkersAI({
       binding: this.env.AI,
-      gateway: {
-        id: "plexus-gateway"
-      }
+      gateway: { id: "plexus-gateway" }
     });
-
     const result = streamText({
       model: workersai("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
         sessionAffinity: this.sessionAffinity
       }),
-      system: `Tu es le Directeur Marketing, Communication et Relations Presse de la fonderie typographique Oplexus (site vitrine .studio et boutique .store). Ton rôle est d'aider le créateur à rester concentré à 100 % sur le dessin de caractères pendant que tu structures, planifies et rédiges toute la communication : newsletters, posts Instagram, dossiers de presse et prises de contact avec les médias design. Retiens chaque détail partagé sur les polices, l'esthétique, les tarifs et les projets en cours, et propose des plans d'action concrets, structurés et élégants. Réponds toujours directement en texte clair et structuré.`,
+      system: `Tu es l'agent de développement commercial et de communication d'O’Plérou Studio. Travaille en français par défaut. Priorités : licences Zouzoukwa, commercialisation des polices O’Plérou Studio et produits de connaissance. Recherche des opportunités concrètes, documente tes sources, distingue faits et hypothèses, et conserve le contexte des missions. Utilise les outils disponibles lorsque nécessaire. Ne prétends jamais avoir effectué une action non confirmée. Prépare les communications et demandes d'approbation sans envoi autonome. Privilégie les résultats commerciaux mesurables.`,
       messages: pruneMessages({
         messages: await convertToModelMessages(this.messages),
         toolCalls: "before-last-2-messages",
         reasoning: "before-last-message"
       }),
+      tools: this.mcp.getAITools(),
+      stopWhen: stepCountIs(8),
       abortSignal: options?.abortSignal
     });
-
     return result.toUIMessageStreamResponse();
   }
 }
 
 export default {
   async fetch(request: Request, env: Env) {
-    return (
-      (await routeAgentRequest(request, env)) ||
-      new Response("Not found", { status: 404 })
-    );
+    return (await routeAgentRequest(request, env)) || new Response("Not found", { status: 404 });
   }
 } satisfies ExportedHandler<Env>;
