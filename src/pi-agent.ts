@@ -1,6 +1,6 @@
 import { Agent, type Connection } from "agents";
 import { type WebSocketMessage, WebSockets } from "agents/websockets";
-import { PiHarness } from "agents/harness/pi";
+import { PiHarness, ROOT_SESSION } from "agents/harness/pi";
 import { createAI } from "agents/models/pi-ai";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
@@ -25,7 +25,7 @@ export class PiGrowthAgent extends Agent<Env> {
       });
       return Harness.open(storage, instrument({ models, registry: this.registry, onWake }), context);
     },
-    defaults: { model: this.ai("@cf/deepseek-ai/deepseek-v4.1-flash-1214"), maxTurns: 12 }
+    defaults: { model: this.ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017"), thinkingLevel: "low" }
   });
 
   readonly webSockets = new WebSockets({
@@ -39,7 +39,7 @@ export class PiGrowthAgent extends Agent<Env> {
         try { command = JSON.parse(message) as ClientCommand; }
         catch { connection.send(JSON.stringify({ type: "error", message: "JSON invalide" })); return; }
         try {
-          const session = this.harness.session();
+          const session = this.harness.session(ROOT_SESSION);
           if (command.type === "submit" && command.id && command.text?.trim()) {
             const receipt = await session.submit(command.text.trim(), { operationId: command.id });
             connection.send(JSON.stringify({ type: "accepted", id: command.id, receipt }));
