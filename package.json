@@ -14,10 +14,9 @@
     "check": "oxfmt --check . && oxlint src/ && tsc"
   },
   "dependencies": {
-    "@cloudflare/ai-chat": "^0.9.3",
     "@cloudflare/kumo": "^2.6.0",
-    "@earendil-works/pi-ai": "0.73.2",
-    "@earendil-works/pi-durable": "1.11.0",
+    "@earendil-works/pi-ai": "~1.12.0",
+    "@earendil-works/pi-durable": "~1.12.0",
     "@phosphor-icons/react": "^2.1.10",
     "@streamdown/code": "^1.1.1",
     "agents": "0.38.0",
@@ -25,8 +24,10 @@
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "streamdown": "^2.5.0",
-    "workers-ai-provider": "^3.2.1",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "@earendil-works/chord": "~1.12.0",
+    "@earendil-works/pi-schema": "~1.12.0",
+    "@earendil-works/pi-telemetry": "~1.12.0"
   },
   "devDependencies": {
     "@babel/plugin-proposal-decorators": "^8.0.2",
