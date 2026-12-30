@@ -2,13 +2,7 @@
   "name": "oplexus-agent-starter",
   "version": "1.0.0",
   "private": true,
-  "description": "Starter template for building AI chat agents on Cloudflare",
-  "keywords": [
-    "agents",
-    "ai",
-    "cloudflare"
-  ],
-  "license": "MIT",
+  "description": "Durable commercial growth agent for O’Plérou Studio",
   "type": "module",
   "scripts": {
     "dev": "vite dev",
@@ -22,9 +16,11 @@
   "dependencies": {
     "@cloudflare/ai-chat": "^0.9.3",
     "@cloudflare/kumo": "^2.6.0",
+    "@earendil-works/pi-ai": "0.73.2",
+    "@earendil-works/pi-durable": "1.11.0",
     "@phosphor-icons/react": "^2.1.10",
     "@streamdown/code": "^1.1.1",
-    "agents": "^0.17.4",
+    "agents": "0.38.0",
     "ai": "^6.0.197",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
