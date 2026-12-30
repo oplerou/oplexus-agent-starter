@@ -12,16 +12,12 @@
   },
   "durable_objects": {
     "bindings": [
-      {
-        "class_name": "ChatAgent",
-        "name": "ChatAgent"
-      }
+      { "class_name": "ChatAgent", "name": "ChatAgent" },
+      { "class_name": "PiGrowthAgent", "name": "PiGrowthAgent" }
     ]
   },
   "migrations": [
-    {
-      "new_sqlite_classes": ["ChatAgent"],
-      "tag": "v1"
-    }
+    { "new_sqlite_classes": ["ChatAgent"], "tag": "v1" },
+    { "new_sqlite_classes": ["PiGrowthAgent"], "tag": "v2" }
   ]
 }
