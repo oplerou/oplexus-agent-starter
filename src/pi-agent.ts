@@ -1,22 +1,19 @@
-import { Agent } from "agents";
+import { Agent, type Connection, type ConnectionContext, type WSMessage } from "agents";
 import { PiHarness } from "agents/harness/pi";
 import { createAI } from "agents/models/pi-ai";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 
+type Message = { id: string; role: "user" | "assistant"; text: string; status: "pending" | "done" | "error" };
+
 export class PiGrowthAgent extends Agent<Env> {
   ai = createAI({ binding: this.env.AI });
   registry = createRegistry();
-
   harness = new PiHarness({
     harness: ({ storage, context, instrument }) => {
       const models = createModels();
       models.setProvider(this.ai.provider);
-      return Harness.open(
-        storage,
-        instrument({ models, registry: this.registry }),
-        context
-      );
+      return Harness.open(storage, instrument({ models, registry: this.registry }), context);
     },
     defaults: {
       model: this.ai("@cf/deepseek-ai/deepseek-v4.1-flash-1214"),
@@ -35,14 +32,45 @@ export class PiGrowthAgent extends Agent<Env> {
       }]
     });
     this.lifecycle.use(this.harness);
+    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS growth_messages (id TEXT PRIMARY KEY, role TEXT NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL)");
   }
 
-  async submitMission(prompt: string, operationId: string) {
-    if (!prompt.trim() || !operationId.trim()) throw new Error("Mission and operation ID required");
-    return this.harness.submit(prompt, { operationId });
+  private save(m: Message) {
+    this.ctx.storage.sql.exec("INSERT INTO growth_messages (id,role,text,status,created) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET text=excluded.text,status=excluded.status", m.id, m.role, m.text, m.status, Date.now());
   }
 
-  async waitMission(operationId: string) {
-    return this.harness.wait(operationId);
+  private history(): Message[] {
+    return this.ctx.storage.sql.exec<Message>("SELECT id,role,text,status FROM growth_messages ORDER BY created,rowid LIMIT 500").toArray();
+  }
+
+  onConnect(connection: Connection, _ctx: ConnectionContext) {
+    connection.send(JSON.stringify({ type: "history", messages: this.history() }));
+  }
+
+  async onMessage(connection: Connection, raw: WSMessage) {
+    if (typeof raw !== "string") return;
+    let data: { type?: string; id?: string; text?: string };
+    try { data = JSON.parse(raw); } catch { return; }
+    if (data.type !== "submit" || !data.id || !data.text?.trim() || data.text.length > 20000) return;
+    const id = data.id;
+    const user: Message = { id, role: "user", text: data.text.trim(), status: "done" };
+    const answer: Message = { id: id + ":answer", role: "assistant", text: "", status: "pending" };
+    if (!this.history().some(m => m.id === id)) {
+      this.save(user);
+      this.save(answer);
+      this.broadcast(JSON.stringify({ type: "message", message: user }));
+      this.broadcast(JSON.stringify({ type: "message", message: answer }));
+    }
+    try {
+      const receipt = await this.harness.submit(user.text, { operationId: id });
+      const result = await this.harness.wait(receipt.operationId);
+      answer.text = result.text ?? result.reason ?? "Aucune réponse.";
+      answer.status = result.status === "done" ? "done" : "error";
+    } catch (error) {
+      answer.text = error instanceof Error ? error.message : String(error);
+      answer.status = "error";
+    }
+    this.save(answer);
+    this.broadcast(JSON.stringify({ type: "message", message: answer }));
   }
 }
